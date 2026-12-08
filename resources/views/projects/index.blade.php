@@ -26,6 +26,17 @@
         min-height: 34px;
     }
 
+    .project-status-filter {
+        width: auto;
+        min-width: 11rem;
+        padding-right: 2.25rem;
+        background-position: right .75rem center;
+    }
+
+    .project-pagination .pagination {
+        margin: 0;
+    }
+
     .project-invoice-picker {
         max-height: 15rem;
         overflow-y: auto;
@@ -82,11 +93,6 @@
         <h1 class="h3 fw-bold text-dark mb-1"><i class="fa-solid fa-diagram-project text-primary me-2"></i>Manajemen Proyek</h1>
         <p class="text-muted mb-0">Kelompokkan beberapa Invoice dan biaya kas untuk memantau profitabilitas setiap proyek.</p>
     </div>
-    @if(auth()->user()->hasAccess('project_margin'))
-        <a href="{{ route('reports.projects') }}" class="btn btn-outline-primary">
-            <i class="fa-solid fa-chart-pie me-1"></i> Laporan Margin Proyek
-        </a>
-    @endif
 </div>
 
 @if(session('success'))
@@ -166,9 +172,35 @@
 </div>
 
 <div class="card border-0 shadow-sm">
-    <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
         <h2 class="h6 fw-bold mb-0">Daftar Proyek</h2>
-        <span class="badge bg-light text-dark border">{{ $projects->total() }} proyek</span>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <form id="project-filter-form" method="GET" action="{{ route('projects.index') }}" class="d-flex align-items-center gap-2 mb-0">
+                <label for="project_search" class="visually-hidden">Cari proyek, pelanggan, atau nomor invoice</label>
+                <input id="project_search" type="search" name="search" value="{{ $search }}" class="form-control form-control-sm" style="min-width: 220px;" placeholder="Cari proyek, pelanggan, atau no. invoice..." autocomplete="off">
+                <label for="project_sort" class="visually-hidden">Urutkan</label>
+                <select id="project_sort" name="sort" class="form-select form-select-sm project-status-filter" onchange="this.form.submit()">
+                    @foreach(['name_asc' => 'Nama A-Z', 'name_desc' => 'Nama Z-A', 'margin_desc' => 'Margin tertinggi', 'margin_asc' => 'Margin terendah', 'profit_desc' => 'Laba tertinggi', 'profit_asc' => 'Laba terendah', 'revenue_desc' => 'Pendapatan tertinggi', 'revenue_asc' => 'Pendapatan terendah', 'expense_desc' => 'Biaya tertinggi', 'expense_asc' => 'Biaya terendah'] as $value => $label)
+                        <option value="{{ $value }}" {{ $sort === $value ? 'selected' : '' }}>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <label for="status_filter" class="visually-hidden">Filter status</label>
+                <select id="status_filter" name="status" class="form-select form-select-sm project-status-filter" onchange="this.form.submit()">
+                    <option value="">Semua Status</option>
+                    <option value="active" {{ $statusFilter === 'active' ? 'selected' : '' }}>Aktif</option>
+                    <option value="completed" {{ $statusFilter === 'completed' ? 'selected' : '' }}>Selesai</option>
+                    <option value="on_hold" {{ $statusFilter === 'on_hold' ? 'selected' : '' }}>Ditunda</option>
+                </select>
+            </form>
+            <span id="project-count" class="badge bg-light text-dark border">{{ $projects->total() }} proyek</span>
+        </div>
+    </div>
+    <div id="project-results">
+    <div class="row g-0 border-bottom text-center text-md-start">
+        <div class="col-6 col-md-3 p-3"><div class="text-muted small">Margin Bersih Gabungan</div><div class="h5 fw-bold mb-0 {{ $totals['net_margin'] >= 0 ? 'text-dark' : 'text-danger' }}">{{ number_format($totals['net_margin'], 2, ',', '.') }}%</div></div>
+        <div class="col-6 col-md-3 p-3"><div class="text-muted small">Total Pendapatan</div><div class="h5 fw-bold mb-0">{{ $currency }} {{ number_format($totals['revenue'], 0, ',', '.') }}</div></div>
+        <div class="col-6 col-md-3 p-3"><div class="text-muted small">Total Biaya Langsung</div><div class="h5 fw-bold mb-0">{{ $currency }} {{ number_format($totals['direct_expense'], 0, ',', '.') }}</div></div>
+        <div class="col-6 col-md-3 p-3"><div class="text-muted small">Total Laba Bersih</div><div class="h5 fw-bold mb-0 {{ $totals['net_profit'] >= 0 ? 'text-success' : 'text-danger' }}">{{ $currency }} {{ number_format($totals['net_profit'], 0, ',', '.') }}</div></div>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 m-cards">
@@ -180,11 +212,13 @@
                     <th class="text-end">Nominal Keuntungan</th>
                     <th class="text-end">Pendapatan</th>
                     <th class="text-end">Biaya Kas</th>
+                    <th style="min-width: 150px;">Margin</th>
                     <th class="text-end pe-4">Aksi</th>
                 </tr>
             </thead>
             <tbody>
-                @forelse($projects as $project)
+                @forelse($projects as $row)
+                    @php($project = $row['project'])
                     <tr>
                         <td class="ps-4 mc-title mc-o1" data-label="Proyek">
                             <a class="fw-bold text-decoration-none" href="{{ route('projects.show', $project) }}">{{ $project->project_name }}</a>
@@ -194,11 +228,22 @@
                             @php($statusLabel = ['active' => 'Aktif', 'on_hold' => 'Ditunda', 'completed' => 'Selesai'][$project->status] ?? $project->status)
                             <span class="badge bg-{{ $project->status === 'active' ? 'success' : ($project->status === 'completed' ? 'secondary' : 'warning') }}-subtle text-dark border">{{ $statusLabel }}</span>
                         </td>
-                        <td class="text-end fw-semibold mc-half mc-o4 {{ $project->net_profit >= 0 ? 'text-success' : 'text-danger' }}" data-label="Nominal Keuntungan">{{ number_format($project->net_profit, 0, ',', '.') }}</td>
-                        <td class="text-end text-success fw-semibold mc-half mc-o5" data-label="Pendapatan">{{ number_format($project->invoices_sum_total_amount ?? 0, 0, ',', '.') }}</td>
-                        <td class="text-end text-danger fw-semibold mc-half mc-o6" data-label="Biaya Kas">{{ number_format(($project->direct_expenses_sum_amount ?? 0) + ($project->invoice_expenses_sum_amount ?? 0), 0, ',', '.') }}</td>
-                        <td class="text-end pe-4 mc-foot mc-o7" data-label="Aksi">
+                        <td class="text-end fw-semibold mc-half mc-o4 {{ $row['net_profit'] >= 0 ? 'text-success' : 'text-danger' }}" data-label="Nominal Keuntungan">{{ number_format($row['net_profit'], 0, ',', '.') }}</td>
+                        <td class="text-end text-success fw-semibold mc-half mc-o5" data-label="Pendapatan">{{ number_format($row['revenue'], 0, ',', '.') }}</td>
+                        <td class="text-end text-danger fw-semibold mc-half mc-o6" data-label="Biaya Kas">{{ number_format($row['direct_expense'], 0, ',', '.') }}</td>
+                        <td class="mc-half mc-o7" data-label="Margin">
+                            <span class="fw-semibold {{ $row['net_margin'] >= 0 ? 'text-success' : 'text-danger' }}">{{ number_format($row['net_margin'], 2, ',', '.') }}%</span>
+                            <div class="progress mt-1" style="height: 4px;" role="img" aria-label="Margin {{ number_format($row['net_margin'], 2, ',', '.') }} persen">
+                                <div class="progress-bar {{ $row['net_margin'] >= 0 ? 'bg-success' : 'bg-danger' }}" style="width: {{ min(abs($row['net_margin']), 100) }}%;"></div>
+                            </div>
+                        </td>
+                        <td class="text-end pe-4 mc-foot mc-o8" data-label="Aksi">
                             <div class="project-row-actions">
+                                @if($project->status === 'completed')
+                                <a href="{{ route('projects.show', $project) }}#project-settings" class="btn btn-sm btn-outline-secondary btn-with-label" title="Lihat proyek {{ $project->project_name }}">
+                                    <i class="fa-solid fa-eye me-1" aria-hidden="true"></i> View
+                                </a>
+                                @else
                                 <a href="{{ route('projects.show', $project) }}#project-settings" class="btn btn-sm btn-outline-primary btn-with-label" title="Edit proyek {{ $project->project_name }}">
                                     <i class="fa-solid fa-pen-to-square me-1" aria-hidden="true"></i> Edit
                                 </a>
@@ -209,17 +254,79 @@
                                         <i class="fa-solid fa-trash-can me-1" aria-hidden="true"></i> Hapus
                                     </button>
                                 </form>
+                                @endif
                             </div>
                         </td>
                     </tr>
                 @empty
-                    <tr class="mc-empty"><td colspan="7" class="text-center text-muted py-5">Belum ada proyek. Buat proyek pertama untuk mulai mengelompokkan Invoice dan kas.</td></tr>
+                    @if($search !== '' || $statusFilter)
+                        <tr class="mc-empty"><td colspan="8" class="text-center text-muted py-5">
+                            @if($search !== '')
+                                Tidak ada proyek, pelanggan, atau nomor invoice yang cocok dengan "{{ $search }}".
+                            @else
+                                Tidak ada proyek dengan status tersebut.
+                            @endif
+                        </td></tr>
+                    @else
+                        <tr class="mc-empty"><td colspan="8" class="text-center text-muted py-5">Belum ada proyek. Buat proyek pertama untuk mulai mengelompokkan Invoice dan kas.</td></tr>
+                    @endif
                 @endforelse
             </tbody>
         </table>
     </div>
     @if($projects->hasPages())
-        <div class="card-footer bg-white">{{ $projects->links() }}</div>
+        <div class="card-footer bg-white project-pagination">{{ $projects->onEachSide(1)->links('pagination::bootstrap-5') }}</div>
     @endif
+    </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    (function () {
+        const form = document.getElementById('project-filter-form');
+        const input = document.getElementById('project_search');
+        if (!form || !input) return;
+
+        let timer = null;
+        let controller = null;
+
+        function refresh() {
+            const params = new URLSearchParams(new FormData(form));
+            for (const [key, value] of Array.from(params.entries())) {
+                if (value === '') params.delete(key);
+            }
+            const url = form.action + (params.toString() ? '?' + params.toString() : '');
+
+            if (controller) controller.abort();
+            controller = new AbortController();
+
+            fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, signal: controller.signal })
+                .then(function (response) { return response.text(); })
+                .then(function (html) {
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    const results = doc.getElementById('project-results');
+                    const count = doc.getElementById('project-count');
+                    if (!results) return;
+                    document.getElementById('project-results').innerHTML = results.innerHTML;
+                    if (count) document.getElementById('project-count').textContent = count.textContent;
+                    history.replaceState(null, '', url);
+                })
+                .catch(function (error) {
+                    if (error.name !== 'AbortError') form.submit();
+                });
+        }
+
+        input.addEventListener('input', function () {
+            clearTimeout(timer);
+            timer = setTimeout(refresh, 300);
+        });
+
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            clearTimeout(timer);
+            refresh();
+        });
+    })();
+</script>
+@endpush

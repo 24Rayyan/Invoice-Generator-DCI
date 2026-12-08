@@ -101,12 +101,12 @@
                 </div>
                 <div class="col-md-4" id="monthly-schedule">
                     <label class="form-label" for="backup_monthly_day">Tanggal dalam bulan</label>
-                    <input class="form-control" type="number" name="backup_monthly_day" id="backup_monthly_day" min="1" max="31" value="{{ old('backup_monthly_day', $settings->backup_monthly_day) }}">
+                    <input class="form-control" type="number" data-no-format name="backup_monthly_day" id="backup_monthly_day" min="1" max="31" value="{{ old('backup_monthly_day', $settings->backup_monthly_day) }}">
                     <small class="form-text text-muted">Jika tanggal tidak tersedia, backup berjalan pada hari terakhir bulan.</small>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label" for="backup_retention">Jumlah backup yang disimpan</label>
-                    <input class="form-control" type="number" name="backup_retention" id="backup_retention" min="1" max="365" value="{{ old('backup_retention', $settings->backup_retention) }}" required>
+                    <input class="form-control" type="number" data-no-format name="backup_retention" id="backup_retention" min="1" max="365" value="{{ old('backup_retention', $settings->backup_retention) }}" required>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label" for="active_log_retention_days">Retensi log aktif (hari)</label>

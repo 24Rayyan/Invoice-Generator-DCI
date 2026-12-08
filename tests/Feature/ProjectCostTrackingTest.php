@@ -348,13 +348,6 @@ class ProjectCostTrackingTest extends TestCase
             ->assertSee('Tanggal Akhir')
             ->assertSee('unallocatedSearch')
             ->assertSee($invoice->document_number);
-
-        $this->actingAs($this->user)
-            ->get(route('reports.project_margin'))
-            ->assertOk()
-            ->assertSee('Project Margin Overview')
-            ->assertSee($invoice->document_number)
-            ->assertSee('Invoice belum terhubung ke project');
     }
 
     public function test_financial_dashboard_shows_recent_documents_and_expenses(): void

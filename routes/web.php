@@ -59,7 +59,6 @@ Route::middleware(['auth'])->group(function () {
             'categories' => 'categories.index',
             'financial_reports' => 'reports.financial_statement',
             'profit_loss' => 'reports.profit_loss',
-            'project_margin' => 'reports.project_margin',
             'user_management' => 'management.users.index',
             'settings' => 'settings.index', // <-- Ditambahkan ke smart redirector
             'activity_logs' => 'activity_logs.index',
@@ -136,11 +135,6 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/profit-loss/excel', [FinancialReportController::class, 'exportProfitAndLossExcel'])->name('profit_loss.excel');
         });
 
-        Route::middleware(['module:project_margin'])->group(function () {
-            Route::get('/project-margin', [FinancialReportController::class, 'projectMargin'])->name('project_margin');
-            Route::get('/projects', [FinancialReportController::class, 'projects'])->name('projects');
-            Route::post('/projects/{project}/attach-expenses', [ProjectController::class, 'attachExpenses'])->name('projects.attach-expenses');
-        });
     });
 
     // --- PENGATURAN PERUSAHAAN (SETTINGS) ---

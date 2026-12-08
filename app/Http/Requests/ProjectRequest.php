@@ -18,6 +18,7 @@ class ProjectRequest extends FormRequest
             'project_name' => ['required', 'string', 'max:255'],
             'client_id' => ['nullable', 'integer', 'exists:customers,id'],
             'status' => ['required', 'in:active,on_hold,completed'],
+            'notes' => ['nullable', 'string', 'max:5000'],
         ];
 
         if ($this->isMethod('post')) {

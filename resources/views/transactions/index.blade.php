@@ -77,6 +77,15 @@
         vertical-align: middle;
     }
 
+    @media (min-width: 992px) {
+        .cashflow-page .cashflow-col-trx { width: 190px; }
+        .cashflow-page .cashflow-col-category { width: 24%; }
+        .cashflow-page .cashflow-col-desc { width: auto; min-width: 320px; }
+        .cashflow-page .cashflow-col-amount { width: 150px; }
+        .cashflow-page .cashflow-col-action { width: 140px; }
+        .cashflow-page .cashflow-actions { flex-wrap: nowrap; }
+    }
+
     .cashflow-page .cashflow-table tbody tr:last-child td {
         border-bottom: 0;
     }
@@ -300,12 +309,11 @@
             <table class="cashflow-table table align-middle mb-0 m-cards">
                 <thead>
                     <tr>
-                        <th class="ps-4">No. Transaksi / Tanggal</th>
-                        <th>Kategori & Klasifikasi Fiskal</th>
-                        <th>Keterangan / Relasi</th>
-                        <th>Metode</th>
-                        <th class="text-end">Jumlah ({{ $currency }})</th>
-                        <th class="text-end pe-4">Aksi</th>
+                        <th class="ps-4 cashflow-col-trx">No. Transaksi / Tanggal</th>
+                        <th class="cashflow-col-category">Kategori & Klasifikasi Fiskal</th>
+                        <th class="cashflow-col-desc">Keterangan / Relasi</th>
+                        <th class="text-end cashflow-col-amount">Jumlah ({{ $currency }})</th>
+                        <th class="text-end pe-4 cashflow-col-action">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -323,7 +331,7 @@
                             </div>
                         </td>
                         <td class="mc-o4" data-label="Kategori">
-                            <div class="text-truncate fw-medium" style="max-width: 240px;" title="{{ $trx->category?->name }}">
+                            <div class="fw-medium text-break" title="{{ $trx->category?->name }}">
                                 [{{ $trx->category?->code ?? '-' }}] {{ $trx->category?->name ?? 'Tanpa kategori' }}
                             </div>
                             @if($trx->type === 'income')
@@ -335,7 +343,7 @@
                             @endif
                         </td>
                         <td class="mc-o5" data-label="Keterangan">
-                            <div class="text-truncate" style="max-width: 270px;" title="{{ $trx->description }}">
+                            <div class="text-break">
                                 {{ $trx->description ?? '-' }}
                             </div>
                             @if($trx->document)
@@ -371,12 +379,11 @@
                                 <div class="cashflow-note small">Tidak terhubung ke invoice atau proyek</div>
                             @endif
                         </td>
-                        <td class="text-nowrap mc-half mc-o3" data-label="Metode">{{ $trx->payment_method ?: '-' }}</td>
                         <td class="text-end fw-semibold {{ $trx->type === 'income' ? 'text-success' : 'text-danger' }} text-nowrap mc-half mc-amount mc-o2" data-label="Jumlah">
                             {{ $trx->type === 'income' ? '+' : '−' }} {{ $currency }} {{ number_format($trx->amount, 0, ',', '.') }}
                         </td>
                         <td class="text-end pe-4 text-nowrap mc-foot mc-o6" data-label="Aksi">
-                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <div class="d-flex align-items-center justify-content-end gap-2 cashflow-actions">
                                 @if($trx->receipt_file_path)
                                     <a href="{{ route('transactions.receipt', $trx) }}" target="_blank" class="btn btn-sm btn-outline-info" title="Lihat bukti nota" aria-label="Lihat bukti nota {{ $trx->transaction_number }}">
                                         <i class="fa-solid fa-receipt"></i>
@@ -403,7 +410,7 @@
                     </tr>
                     @empty
                     <tr class="cashflow-mobile-empty mc-empty">
-                        <td colspan="6" class="text-center py-5 text-muted">
+                        <td colspan="5" class="text-center py-5 text-muted">
                             <i class="fa-solid fa-receipt fs-2 mb-2 d-block text-secondary"></i>
                             Tidak ada transaksi kas yang cocok dengan filter yang dipilih.
                         </td>

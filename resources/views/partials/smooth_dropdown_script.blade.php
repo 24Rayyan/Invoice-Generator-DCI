@@ -37,6 +37,7 @@
                 create: false,
                 closeAfterSelect: true,
                 dropdownParent: 'body',
+                dropdownDirection: select.classList.contains('project-settings-dropdown') ? 'up' : 'auto',
                 maxOptions: null,
                 placeholder: placeholder || 'Pilih opsi...',
                 searchField: ['text'],

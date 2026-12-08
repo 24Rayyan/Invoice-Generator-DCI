@@ -15,30 +15,44 @@ use App\Services\ActivityLogger;
 use App\Services\ProjectMarginService;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProjectController extends Controller
 {
-    public function index(): View
+    public function index(Request $request, ProjectMarginService $marginService): View
     {
-        $projects = Project::with('client')
-            ->withSum('invoices', 'total_amount')
-            ->withSum([
-                'directExpenses as direct_expenses_sum_amount' => fn ($query) => $query->whereNull('transactions.invoice_id'),
-            ], 'project_transaction_allocations.allocated_amount')
-            ->withSum('invoiceExpenses as invoice_expenses_sum_amount', 'amount')
-            ->orderByDesc('created_at')
-            ->paginate(15);
-        $projects->getCollection()->transform(function (Project $project) {
-            $revenue = (float) ($project->invoices_sum_total_amount ?? 0);
-            $expenses = (float) ($project->direct_expenses_sum_amount ?? 0)
-                + (float) ($project->invoice_expenses_sum_amount ?? 0);
-            $project->setAttribute('net_profit', $revenue - $expenses);
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:150'],
+            'status' => ['nullable', 'in:active,on_hold,completed'],
+            'sort' => ['nullable', 'in:name_asc,name_desc,margin_asc,margin_desc,profit_asc,profit_desc,revenue_asc,revenue_desc,expense_asc,expense_desc'],
+        ]);
+        $statusFilter = $validated['status'] ?? null;
+        $search = trim((string) ($validated['search'] ?? ''));
+        $sort = $validated['sort'] ?? 'name_asc';
 
-            return $project;
-        });
+        $rows = $marginService->projectOverview($search !== '' ? $search : null, $statusFilter, $sort, false);
+        $totals = [
+            'revenue' => $rows->sum('revenue'),
+            'direct_expense' => $rows->sum('direct_expense'),
+            'net_profit' => $rows->sum('net_profit'),
+        ];
+        $totals['net_margin'] = $totals['revenue'] > 0
+            ? round(($totals['net_profit'] / $totals['revenue']) * 100, 2)
+            : 0.0;
+
+        $perPage = 15;
+        $page = max(1, LengthAwarePaginator::resolveCurrentPage());
+        $projects = new LengthAwarePaginator(
+            $rows->forPage($page, $perPage)->values(),
+            $rows->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
         $customers = Customer::orderBy('name')->get();
         $unallocatedInvoices = Document::query()
             ->with('customer')
@@ -66,7 +80,11 @@ class ProjectController extends Controller
             'unallocatedInvoices',
             'selectedInvoiceIds',
             'selectedClientId',
-            'currency'
+            'currency',
+            'statusFilter',
+            'search',
+            'sort',
+            'totals'
         ));
     }
 
@@ -107,12 +125,15 @@ class ProjectController extends Controller
             'client',
             'invoices.customer',
             'directExpenses.category',
+            'directIncomes.category',
             'invoiceExpenses.category',
             'invoiceExpenses.invoice',
         ]);
         $setting = Setting::getSetting();
         $customers = Customer::orderBy('name')->get();
-        $revenue = (float) $project->invoices->sum('total_amount');
+        $directProjectIncomes = $project->directIncomes;
+        $revenue = (float) $project->invoices->sum('total_amount')
+            + (float) $directProjectIncomes->sum(fn (Transaction $transaction) => $transaction->pivot->allocated_amount);
         $invoiceLinkedExpenses = $project->invoiceExpenses;
         $directProjectExpenses = $project->directExpenses
             ->reject(fn (Transaction $transaction) => $transaction->invoice_id !== null)
@@ -124,17 +145,25 @@ class ProjectController extends Controller
                 'transaction' => $transaction,
                 'amount' => (float) $transaction->pivot->allocated_amount,
                 'invoice' => null,
+                'type' => 'expense',
             ])
+            ->concat($directProjectIncomes->map(fn (Transaction $transaction) => [
+                'transaction' => $transaction,
+                'amount' => (float) $transaction->pivot->allocated_amount,
+                'invoice' => null,
+                'type' => 'income',
+            ]))
             ->concat($invoiceLinkedExpenses->map(fn (Transaction $transaction) => [
                 'transaction' => $transaction,
                 'amount' => (float) $transaction->amount,
                 'invoice' => $transaction->invoice,
+                'type' => 'expense',
             ]))
             ->sortByDesc(fn (array $expense) => $expense['transaction']->transaction_date?->timestamp ?? 0)
             ->values();
         $netProfit = $revenue - $directExpense;
         $netMargin = $revenue > 0 ? round(($netProfit / $revenue) * 100, 2) : 0.0;
-        $unallocatedExpenses = $marginService->unallocatedProjectExpenses();
+        $unallocatedTransactions = $marginService->unallocatedProjectTransactions();
         $unallocatedInvoices = Document::with('customer')
             ->where('type', 'INVOICE')
             ->whereNull('project_id')
@@ -151,7 +180,7 @@ class ProjectController extends Controller
             'netProfit',
             'netMargin',
             'projectExpenses',
-            'unallocatedExpenses',
+            'unallocatedTransactions',
             'unallocatedInvoices'
         ));
     }
@@ -178,7 +207,7 @@ class ProjectController extends Controller
             $transactionIds = $request->validated('transaction_ids');
             $transactions = Transaction::query()
                 ->whereIn('id', $transactionIds)
-                ->where('type', 'expense')
+                ->whereIn('type', ['expense', 'income'])
                 ->whereNull('project_id')
                 ->whereNull('invoice_id')
                 ->lockForUpdate()
@@ -250,7 +279,7 @@ class ProjectController extends Controller
             return back()->withInput()->with('error', 'Beberapa transaksi sudah tidak tersedia. Muat ulang halaman dan coba lagi.');
         }
 
-        return back()->with('success', "{$result} transaksi kas keluar berhasil dialokasikan ke project {$project->project_name}.");
+        return back()->with('success', "{$result} transaksi kas berhasil dialokasikan ke project {$project->project_name}.");
     }
 
     public function attachInvoices(AttachProjectInvoicesRequest $request, Project $project): RedirectResponse
@@ -300,13 +329,14 @@ class ProjectController extends Controller
 
     public function detachExpense(Project $project, Transaction $transaction): RedirectResponse
     {
-        abort_unless($transaction->type === 'expense', 404);
+        abort_unless(in_array($transaction->type, ['expense', 'income'], true) && $transaction->invoice_id === null, 404);
 
         $allocatedAmount = DB::transaction(function () use ($project, $transaction) {
             $lockedTransaction = Transaction::query()
                 ->whereKey($transaction->id)
                 ->lockForUpdate()
                 ->firstOrFail();
+            abort_unless(in_array($lockedTransaction->type, ['expense', 'income'], true) && $lockedTransaction->invoice_id === null, 404);
             $amount = $lockedTransaction->projects()
                 ->whereKey($project->id)
                 ->value('project_transaction_allocations.allocated_amount');

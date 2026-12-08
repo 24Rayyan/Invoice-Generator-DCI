@@ -8,7 +8,6 @@ use App\Models\Category;
 use App\Models\Setting;
 use App\Models\Transaction;
 use App\Services\FinancialReportService;
-use App\Services\ProjectMarginService;
 use App\Services\ActivityLogger;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -19,12 +18,9 @@ class FinancialReportController extends Controller
 {
     protected FinancialReportService $reportService;
 
-    protected ProjectMarginService $marginService;
-
-    public function __construct(FinancialReportService $reportService, ProjectMarginService $marginService)
+    public function __construct(FinancialReportService $reportService)
     {
         $this->reportService = $reportService;
-        $this->marginService = $marginService;
     }
 
     /**
@@ -204,34 +200,4 @@ class FinancialReportController extends Controller
     /**
      * Margin report grouped by project, with revenue aggregated across its invoices.
      */
-    public function projectMargin(Request $request)
-    {
-        $validated = $request->validate([
-            'search' => ['nullable', 'string', 'max:150'],
-            'status' => ['nullable', 'in:active,on_hold,completed,DRAFT,SENT,PAID'],
-            'sort' => ['nullable', 'in:name_asc,name_desc,margin_asc,margin_desc,profit_asc,profit_desc,revenue_asc,revenue_desc,expense_asc,expense_desc'],
-        ]);
-
-        $search = $validated['search'] ?? null;
-        $status = $validated['status'] ?? null;
-        $sort = $validated['sort'] ?? 'name_asc';
-        $rows = $this->marginService->projectOverview($search, $status, $sort);
-        $unallocatedExpenses = $this->marginService->unallocatedProjectExpenses();
-        $setting = Setting::getSetting();
-        $totals = [
-            'revenue' => $rows->sum('revenue'),
-            'direct_expense' => $rows->sum('direct_expense'),
-            'net_profit' => $rows->sum('net_profit'),
-        ];
-        $totals['net_margin'] = $totals['revenue'] > 0
-            ? round(($totals['net_profit'] / $totals['revenue']) * 100, 2)
-            : 0.0;
-
-        return view('reports.projects', compact('rows', 'setting', 'search', 'status', 'sort', 'totals', 'unallocatedExpenses'));
-    }
-
-    public function projects(Request $request)
-    {
-        return $this->projectMargin($request);
-    }
 }

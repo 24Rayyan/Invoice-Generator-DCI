@@ -297,7 +297,7 @@
                             <div class="col-sm-6 col-lg-4">
                                 <label for="default_tax_rate" class="form-label">Tarif PPN <span class="req" aria-hidden="true">*</span></label>
                                 <div class="input-group">
-                                    <input type="number" step="0.01" id="default_tax_rate" name="default_tax_rate" class="form-control{{ $inv('default_tax_rate') }}" value="{{ old('default_tax_rate', $setting->default_tax_rate ?? 11) }}" required aria-required="true" min="0" max="100">
+                                    <input type="number" data-no-format step="0.01" id="default_tax_rate" name="default_tax_rate" class="form-control{{ $inv('default_tax_rate') }}" value="{{ old('default_tax_rate', $setting->default_tax_rate ?? 11) }}" required aria-required="true" min="0" max="100">
                                     <span class="input-group-text">%</span>
                                     {!! $fb('default_tax_rate') !!}
                                 </div>
@@ -306,7 +306,7 @@
                             <div class="col-sm-6 col-lg-4">
                                 <label for="term_of_payment" class="form-label">Jatuh tempo (term of payment)</label>
                                 <div class="input-group">
-                                    <input type="number" id="term_of_payment" name="term_of_payment" class="form-control{{ $inv('term_of_payment') }}" value="{{ old('term_of_payment', $setting->term_of_payment ?? 30) }}" min="0">
+                                    <input type="number" data-no-format id="term_of_payment" name="term_of_payment" class="form-control{{ $inv('term_of_payment') }}" value="{{ old('term_of_payment', $setting->term_of_payment ?? 30) }}" min="0">
                                     <span class="input-group-text">hari</span>
                                     {!! $fb('term_of_payment') !!}
                                 </div>

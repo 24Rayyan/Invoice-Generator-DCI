@@ -18,6 +18,7 @@ class Project extends Model
         'project_name',
         'client_id',
         'status',
+        'notes',
     ];
 
     public function client(): BelongsTo
@@ -41,6 +42,15 @@ class Project extends Model
             ->withPivot('allocated_amount')
             ->withTimestamps()
             ->where('transactions.type', 'expense')
+            ->whereNull('transactions.invoice_id');
+    }
+
+    public function directIncomes(): BelongsToMany
+    {
+        return $this->belongsToMany(Transaction::class, 'project_transaction_allocations')
+            ->withPivot('allocated_amount')
+            ->withTimestamps()
+            ->where('transactions.type', 'income')
             ->whereNull('transactions.invoice_id');
     }
 

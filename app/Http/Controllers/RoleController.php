@@ -18,7 +18,7 @@ class RoleController extends Controller
             ['name' => 'Dashboard', 'icon' => 'fa-gauge-high', 'keys' => ['dashboard']],
             ['name' => 'Invoicing & PO', 'icon' => 'fa-file-invoice-dollar', 'keys' => ['invoices', 'customers', 'invoice_margin', 'projects']],
             ['name' => 'Buku Kas & Transaksi', 'icon' => 'fa-money-bill-transfer', 'keys' => ['expenses', 'categories']],
-            ['name' => 'Laporan Keuangan', 'icon' => 'fa-chart-line', 'keys' => ['financial_reports', 'profit_loss', 'project_margin']],
+            ['name' => 'Laporan Keuangan', 'icon' => 'fa-chart-line', 'keys' => ['financial_reports', 'profit_loss']],
             ['name' => 'User Management', 'icon' => 'fa-user-gear', 'keys' => ['user_management', 'activity_logs', 'system_maintenance']],
             ['name' => 'Pengaturan', 'icon' => 'fa-sliders', 'keys' => ['settings']],
         ])->map(function (array $group) use ($modules) {

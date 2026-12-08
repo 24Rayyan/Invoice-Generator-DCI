@@ -276,7 +276,7 @@
                                 </li>
                             @endif
 
-                            @if(auth()->user()->hasAccess('financial_reports') || auth()->user()->hasAccess('profit_loss') || auth()->user()->hasAccess('project_margin'))
+                            @if(auth()->user()->hasAccess('financial_reports') || auth()->user()->hasAccess('profit_loss'))
                                 <li class="nav-item dropdown">
                                     <a class="nav-link nav-link-custom dropdown-toggle {{ request()->routeIs('reports.*') ? 'active' : '' }}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                         <i class="fa-solid fa-chart-line me-2"></i> Laporan Keuangan
@@ -293,13 +293,6 @@
                                             <li>
                                                 <a class="dropdown-item py-2 {{ request()->routeIs('reports.profit_loss*') ? 'active' : '' }}" href="{{ route('reports.profit_loss') }}">
                                                     <i class="fa-solid fa-scale-balanced me-2 text-primary"></i> Laba Rugi Komersial & Fiskal
-                                                </a>
-                                            </li>
-                                        @endif
-                                        @if(auth()->user()->hasAccess('project_margin'))
-                                            <li>
-                                                <a class="dropdown-item py-2 {{ request()->routeIs('reports.project_margin') ? 'active' : '' }}" href="{{ route('reports.project_margin') }}">
-                                                    <i class="fa-solid fa-chart-pie me-2 text-success"></i> Margin Proyek / Invoice
                                                 </a>
                                             </li>
                                         @endif
@@ -416,6 +409,7 @@
 
     @include('partials.smooth_dropdown_script')
     @include('partials.ui_feedback')
+    @include('partials.number_format_script')
     @stack('scripts')
 </body>
 </html>

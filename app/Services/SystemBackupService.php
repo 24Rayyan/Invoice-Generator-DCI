@@ -92,6 +92,7 @@ class SystemBackupService
                     'Backup penuh database berhasil dibuat.',
                     ['file_name' => $fileName, 'origin' => $origin]
                 );
+                $this->mirrorBackup($finalPath, $fileName, (int) $settings->backup_retention);
                 if ($origin !== 'RESTORE_SAFETY') {
                     try {
                         $this->pruneBackups($settings->backup_retention);
@@ -363,6 +364,34 @@ class SystemBackupService
             'message' => 'Snapshot database sedang dibuat.',
             'metadata' => ['origin' => $origin],
         ]);
+    }
+
+    /**
+     * Menyalin backup ke lokasi kedua (mis. drive lain). Kegagalan hanya dicatat
+     * di log dan tidak membatalkan backup utama.
+     */
+    private function mirrorBackup(string $sourcePath, string $fileName, int $retention): void
+    {
+        $mirror = config('backup.mirror_path');
+        if (! $mirror) {
+            return;
+        }
+
+        try {
+            $this->ensureDirectory($mirror);
+            $target = rtrim($mirror, '\\/').DIRECTORY_SEPARATOR.$fileName;
+            if (! copy($sourcePath, $target)) {
+                throw new RuntimeException('Salinan backup ke lokasi kedua gagal.');
+            }
+
+            $existing = glob(rtrim($mirror, '\\/').DIRECTORY_SEPARATOR.'erp_*.sqlite') ?: [];
+            rsort($existing);
+            foreach (array_slice($existing, max($retention, 1)) as $old) {
+                @unlink($old);
+            }
+        } catch (Throwable $exception) {
+            Log::warning('Backup mirror failed.', ['exception' => $exception->getMessage()]);
+        }
     }
 
     private function pruneBackups(int $retention): void

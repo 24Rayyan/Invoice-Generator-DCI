@@ -86,6 +86,21 @@ class ProjectGroupingTest extends TestCase
         return $transaction;
     }
 
+    private function makeIncome(float $amount, ?int $invoiceId = null, ?int $projectId = null): Transaction
+    {
+        return Transaction::create([
+            'transaction_number' => Transaction::generateTransactionNumber('income'),
+            'type' => 'income',
+            'category_id' => Category::where('type', 'income')->firstOrFail()->id,
+            'amount' => $amount,
+            'transaction_date' => now()->toDateString(),
+            'payment_method' => 'Bank Transfer',
+            'description' => 'Project service income',
+            'invoice_id' => $invoiceId,
+            'project_id' => $projectId,
+        ]);
+    }
+
     public function test_projects_are_assigned_to_invoices_after_document_creation(): void
     {
         $project = $this->makeProject();
@@ -238,7 +253,7 @@ class ProjectGroupingTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('projects.show', $project))
             ->assertOk()
-            ->assertSee('Total Revenue')
+            ->assertSee('Total Pendapatan')
             ->assertSee('2.500.000')
             ->assertSee('500.000')
             ->assertSee($invoice->document_number)
@@ -284,9 +299,9 @@ class ProjectGroupingTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('success');
 
-        $this->assertSame(250000, (float) $unallocatedExpense->fresh()->projects()->whereKey($project->id)->first()->pivot->allocated_amount);
-        $this->assertSame(150000, (float) $alreadyLinkedExpense->fresh()->projects()->whereKey($project->id)->first()->pivot->allocated_amount);
-        $this->assertSame(400000, (float) $fullAllocationExpense->fresh()->projects()->whereKey($project->id)->first()->pivot->allocated_amount);
+        $this->assertSame(250000.0, (float) $unallocatedExpense->fresh()->projects()->whereKey($project->id)->first()->pivot->allocated_amount);
+        $this->assertSame(150000.0, (float) $alreadyLinkedExpense->fresh()->projects()->whereKey($project->id)->first()->pivot->allocated_amount);
+        $this->assertSame(400000.0, (float) $fullAllocationExpense->fresh()->projects()->whereKey($project->id)->first()->pivot->allocated_amount);
 
         $this->actingAs($this->admin)
             ->post(route('projects.attach-expenses', $project), [
@@ -302,7 +317,7 @@ class ProjectGroupingTest extends TestCase
             ])
             ->assertRedirect()
             ->assertSessionHas('success');
-        $this->assertSame(150000, (float) $alreadyLinkedExpense->fresh()->projects()->whereKey($otherProject->id)->first()->pivot->allocated_amount);
+        $this->assertSame(150000.0, (float) $alreadyLinkedExpense->fresh()->projects()->whereKey($otherProject->id)->first()->pivot->allocated_amount);
 
         $this->assertDatabaseHas('activity_logs', [
             'module_name' => 'Project Management',
@@ -311,9 +326,9 @@ class ProjectGroupingTest extends TestCase
         ]);
 
         $this->actingAs($this->admin)
-            ->get(route('reports.projects', ['search' => 'ERP Rollout', 'status' => 'active']))
+            ->get(route('projects.index', ['search' => 'ERP Rollout', 'status' => 'active']))
             ->assertOk()
-            ->assertSee('Project Margin Overview')
+            ->assertSee('Margin Bersih Gabungan')
             ->assertSee('ERP Rollout')
             ->assertSee($this->customer->name)
             ->assertSee('1.450.000');
@@ -329,6 +344,61 @@ class ProjectGroupingTest extends TestCase
             'action' => ActivityLog::ACTION_DETACH,
             'description' => 'User project_group_admin melepas transaksi kas "'.$linkedExpense->transaction_number.'" dari project "ERP Rollout".',
         ]);
+    }
+
+    public function test_manual_income_can_be_allocated_and_invoice_settlement_income_is_excluded(): void
+    {
+        $project = $this->makeProject('Project with allocated income');
+        $invoice = $this->makeInvoice($project, 'INV-INCOME/001');
+        $otherProject = $this->makeProject('Other income project');
+        $manualIncome = $this->makeIncome(600000);
+        $manualIncome->projects()->attach($otherProject->id, ['allocated_amount' => 200000]);
+        $invoiceSettlement = $this->makeIncome(2500000, $invoice->id, $project->id);
+
+        $availableTransactions = app(ProjectMarginService::class)->unallocatedProjectTransactions();
+        $availableIncome = $availableTransactions->firstWhere('id', $manualIncome->id);
+
+        $this->assertNotNull($availableIncome);
+        $this->assertSame(400000.0, $availableIncome->remaining_project_amount);
+        $this->assertNull($availableTransactions->firstWhere('id', $invoiceSettlement->id));
+
+        $this->actingAs($this->admin)
+            ->get(route('projects.show', $project))
+            ->assertOk()
+            ->assertSee($manualIncome->transaction_number)
+            ->assertDontSee($invoiceSettlement->transaction_number)
+            ->assertSee('Pemasukan');
+
+        $this->actingAs($this->admin)
+            ->post(route('projects.attach-expenses', $project), [
+                'transaction_ids' => [$manualIncome->id],
+                'allocations' => [$manualIncome->id => 350000],
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame(
+            350000.0,
+            (float) $manualIncome->fresh()->projects()->whereKey($project->id)->first()->pivot->allocated_amount
+        );
+
+        $projectRow = app(ProjectMarginService::class)
+            ->projectOverview()
+            ->first(fn (array $row) => $row['type'] === 'project' && $row['project']->id === $project->id);
+        $this->assertSame(2850000.0, $projectRow['revenue']);
+        $this->assertSame(2850000.0, app(ProjectMarginService::class)->forProject($project)['revenue']);
+
+        $this->actingAs($this->admin)
+            ->get(route('projects.show', $project))
+            ->assertOk()
+            ->assertSee($manualIncome->transaction_number)
+            ->assertDontSee($invoiceSettlement->transaction_number);
+
+        $this->actingAs($this->admin)
+            ->post(route('projects.detach-expense', [$project, $manualIncome]))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+        $this->assertFalse($manualIncome->fresh()->projects()->whereKey($project->id)->exists());
     }
 
     public function test_existing_unassigned_invoices_can_be_bulk_attached_to_a_project(): void
@@ -380,7 +450,7 @@ class ProjectGroupingTest extends TestCase
         ]);
     }
 
-    public function test_project_margin_report_groups_multiple_invoices_and_excludes_unassigned_invoices(): void
+    public function test_project_list_shows_margin_for_grouped_invoices_and_excludes_unassigned_invoices(): void
     {
         $project = $this->makeProject('Grouped milestone project');
         $this->makeInvoice($project, 'INV-GROUPED/ONE');
@@ -396,25 +466,30 @@ class ProjectGroupingTest extends TestCase
         ]);
 
         $this->actingAs($this->admin)
-            ->get(route('reports.project_margin'))
+            ->get(route('projects.index'))
             ->assertOk()
             ->assertSee('Grouped milestone project')
             ->assertSee('4.000.000')
             ->assertSee('400.000')
             ->assertSee('3.600.000')
+            ->assertSee('90,00%')
             ->assertDontSee('INV-GROUPED/ONE')
-            ->assertDontSee('INV-GROUPED/TWO')
-            ->assertSee($unassignedInvoice->document_number)
-            ->assertSee('9.000.000')
-            ->assertSee('13.000.000');
+            ->assertDontSee('13.000.000');
 
         $this->actingAs($this->admin)
-            ->get(route('reports.projects'))
+            ->get(route('projects.index', ['search' => 'INV-GROUPED/TWO']))
             ->assertOk()
-            ->assertSee('Grouped milestone project')
-            ->assertSee($unassignedInvoice->document_number)
-            ->assertSee(route('projects.index', ['invoice_id' => $unassignedInvoice->id]))
-            ->assertSee('13.000.000');
+            ->assertSee('Grouped milestone project');
+
+        $this->actingAs($this->admin)
+            ->get(route('projects.index', ['search' => 'tidak-ada-yang-cocok']))
+            ->assertOk()
+            ->assertSee('Tidak ada proyek, pelanggan, atau nomor invoice yang cocok')
+            ->assertDontSee('Grouped milestone project');
+
+        $this->actingAs($this->admin)
+            ->get(route('projects.index', ['sort' => 'margin_desc']))
+            ->assertOk();
     }
 
     public function test_invoice_expenses_follow_an_invoice_when_it_is_attached_to_a_project(): void
@@ -531,17 +606,16 @@ class ProjectGroupingTest extends TestCase
             ->assertSee('350.000,00');
     }
 
-    public function test_project_expenses_can_be_allocated_from_the_margin_report(): void
+    public function test_project_expenses_can_be_allocated_from_the_project_page(): void
     {
         $project = $this->makeProject('Report allocation project');
         $expense = $this->makeExpense(null, 900000);
-        $attachUrl = route('reports.projects.attach-expenses', $project);
+        $attachUrl = route('projects.attach-expenses', $project);
 
         $this->actingAs($this->admin)
-            ->get(route('reports.projects'))
+            ->get(route('projects.show', $project))
             ->assertOk()
-            ->assertSee('Alokasikan Kas')
-            ->assertSee('data-submit-url="'.$attachUrl.'"', false);
+            ->assertSee('Alokasikan Kas');
 
         $this->actingAs($this->admin)
             ->post($attachUrl, [

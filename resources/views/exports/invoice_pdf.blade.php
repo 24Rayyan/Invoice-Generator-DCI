@@ -204,12 +204,12 @@
         }
 
         .stamp-space {
-            height: 55px;
+            height: 112px;
         }
 
         .company-stamp {
-            max-width: 95px;
-            max-height: 52px;
+            max-width: 192px;
+            max-height: 106px;
             object-fit: contain;
         }
 

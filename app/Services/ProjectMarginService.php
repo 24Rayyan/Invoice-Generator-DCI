@@ -9,12 +9,15 @@ use Illuminate\Support\Collection;
 
 class ProjectMarginService
 {
-    public function projectOverview(?string $search = null, ?string $status = null, string $sort = 'name_asc'): Collection
+    public function projectOverview(?string $search = null, ?string $status = null, string $sort = 'name_asc', bool $includeUnassignedInvoices = true): Collection
     {
+        $like = $search ? '%'.addcslashes($search, '\%_').'%' : null;
+
         $query = Project::query()
             ->with('client')
             ->withCount('invoices')
             ->withSum('invoices', 'total_amount')
+            ->withSum('directIncomes as direct_incomes_sum_amount', 'project_transaction_allocations.allocated_amount')
             ->withSum([
                 'directExpenses as direct_expenses_sum_amount' => fn ($query) => $query->whereNull('transactions.invoice_id'),
             ], 'project_transaction_allocations.allocated_amount')
@@ -25,16 +28,20 @@ class ProjectMarginService
         }
 
         if ($search) {
-            $query->where(function ($builder) use ($search) {
-                $builder->where('project_name', 'LIKE', "%{$search}%")
-                    ->orWhereHas('client', function ($clientQuery) use ($search) {
-                        $clientQuery->where('name', 'LIKE', "%{$search}%");
+            $query->where(function ($builder) use ($like) {
+                $builder->where('project_name', 'LIKE', $like)
+                    ->orWhereHas('client', function ($clientQuery) use ($like) {
+                        $clientQuery->where('name', 'LIKE', $like);
+                    })
+                    ->orWhereHas('invoices', function ($invoiceQuery) use ($like) {
+                        $invoiceQuery->where('document_number', 'LIKE', $like);
                     });
             });
         }
 
         $rows = $query->get()->map(function (Project $project) {
-            $revenue = (float) ($project->invoices_sum_total_amount ?? 0);
+            $revenue = (float) ($project->invoices_sum_total_amount ?? 0)
+                + (float) ($project->direct_incomes_sum_amount ?? 0);
             $directExpense = (float) ($project->direct_expenses_sum_amount ?? 0)
                 + (float) ($project->invoice_expenses_sum_amount ?? 0);
             $netProfit = $revenue - $directExpense;
@@ -49,7 +56,7 @@ class ProjectMarginService
             ];
         });
 
-        $unassignedInvoices = Document::query()
+        $unassignedInvoices = ! $includeUnassignedInvoices ? collect() : Document::query()
             ->with('customer')
             ->withSum('directExpenses', 'amount')
             ->where('type', 'INVOICE')
@@ -101,11 +108,11 @@ class ProjectMarginService
         };
     }
 
-    public function unallocatedProjectExpenses(): Collection
+    public function unallocatedProjectTransactions(): Collection
     {
         return Transaction::with('category')
             ->withSum('projects as allocated_project_amount', 'project_transaction_allocations.allocated_amount')
-            ->expense()
+            ->whereIn('type', ['expense', 'income'])
             ->whereNull('invoice_id')
             ->whereNull('project_id')
             ->whereRaw(
@@ -138,7 +145,8 @@ class ProjectMarginService
 
     public function forProject(Project $project): array
     {
-        $revenue = (float) $project->invoices()->sum('total_amount');
+        $revenue = (float) $project->invoices()->sum('total_amount')
+            + (float) $project->directIncomes()->sum('project_transaction_allocations.allocated_amount');
         $directExpense = (float) $project->directExpenses()->sum('project_transaction_allocations.allocated_amount')
             + (float) $project->invoiceExpenses()->sum('transactions.amount');
 

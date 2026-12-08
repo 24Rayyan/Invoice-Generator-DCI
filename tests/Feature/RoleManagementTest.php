@@ -78,7 +78,7 @@ class RoleManagementTest extends TestCase
             ->get(route('management.roles.index'))
             ->assertOk()
             ->assertSee('Margin &amp; Biaya Invoice', false)
-            ->assertSee('Margin Proyek / Invoice')
+            ->assertDontSee('Margin Proyek / Invoice')
             ->assertSee('Manajemen Proyek')
             ->assertSee('Laporan Laba Rugi')
             ->assertSee('Pengaturan Perusahaan')
@@ -109,34 +109,11 @@ class RoleManagementTest extends TestCase
         );
     }
 
-    public function test_project_margin_access_can_be_granted_independently_from_other_reports(): void
+    public function test_standalone_project_margin_report_and_module_are_retired(): void
     {
-        $role = Role::create([
-            'name' => 'project_analyst',
-            'display_name' => 'Project Analyst',
-            'description' => 'Akses laporan margin proyek',
-        ]);
-        $user = User::create([
-            'username' => 'project_analyst',
-            'name' => 'Project Analyst',
-            'email' => 'project-analyst@example.test',
-            'password' => Hash::make('password'),
-            'role_id' => $role->id,
-            'is_active' => true,
-        ]);
-
-        $this->actingAs($user)
-            ->get(route('reports.project_margin'))
-            ->assertForbidden();
-
-        $role->modules()->attach(Module::where('key', 'project_margin')->firstOrFail());
-
-        $this->actingAs($user->fresh())
-            ->get(route('reports.project_margin'))
-            ->assertOk();
-        $this->get(route('reports.financial_statement'))->assertForbidden();
-        $this->get(route('reports.profit_loss'))->assertForbidden();
-        $this->get(route('projects.index'))->assertForbidden();
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('reports.project_margin'));
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('reports.projects'));
+        $this->assertNull(Module::where('key', 'project_margin')->first());
     }
 
     public function test_system_maintenance_access_is_grantable_and_enforced(): void

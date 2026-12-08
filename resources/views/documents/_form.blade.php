@@ -409,8 +409,8 @@
         }
 
         function calculateRowSubtotal(row) {
-            let qty = parseFloat(row.find('.item-qty').val()) || 0;
-            let price = parseFloat(row.find('.item-price').val()) || 0;
+            let qty = ErpNum.parse(row.find('.item-qty').val()) || 0;
+            let price = ErpNum.parse(row.find('.item-price').val()) || 0;
             row.find('.item-subtotal').val(new Intl.NumberFormat('id-ID').format(qty * price));
         }
 
@@ -420,8 +420,8 @@
             let taxRate = (parseFloat($('#calculation-preview').data('tax-rate')) || 0) / 100;
             let isInclusive = $('input[name="price_mode"]:checked').val() === 'inclusive';
             $('#item-table tbody tr').each(function() {
-                let qty = parseFloat($(this).find('.item-qty').val()) || 0;
-                let price = parseFloat($(this).find('.item-price').val()) || 0;
+                let qty = ErpNum.parse($(this).find('.item-qty').val()) || 0;
+                let price = ErpNum.parse($(this).find('.item-price').val()) || 0;
                 enteredTotal += qty * price;
                 let dppUnitPrice = isInclusive && taxRate > 0 ? roundMoney(price / (1 + taxRate)) : price;
                 gross += roundMoney(qty * dppUnitPrice);
@@ -430,7 +430,7 @@
             let net = roundMoney(gross);
             let tax = roundMoney(net * taxRate);
             let totalBeforeRounding = roundMoney(net + tax);
-            let roundingDiscount = parseFloat($('#rounding_discount').val()) || 0;
+            let roundingDiscount = ErpNum.parse($('#rounding_discount').val()) || 0;
             let total = roundMoney(totalBeforeRounding - roundingDiscount);
             let currency = $('#calculation-preview').data('currency');
             let formatter = new Intl.NumberFormat('id-ID');
