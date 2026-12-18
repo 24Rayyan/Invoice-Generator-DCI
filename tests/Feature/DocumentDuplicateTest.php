@@ -38,7 +38,7 @@ class DocumentDuplicateTest extends TestCase
             'date' => '2026-10-01',
             'status' => 'DRAFT',
             'total_amount' => 100000,
-            'discount' => 5000,
+            'rounding_discount' => 5000,
         ]);
 
         DocumentItem::create([
@@ -59,9 +59,9 @@ class DocumentDuplicateTest extends TestCase
             ->assertDontSee('name="project_id"', false)
             ->assertSee('value="B" selected', false)
             ->assertSee('id="calculation-preview"', false)
-            ->assertSee('value="5000"', false)
-            ->assertSee('Total DPP sebelum diskon')
-            ->assertSee('DPP setelah diskon')
+            ->assertSee('value="5000.00"', false)
+            ->assertSee('Simulasi Perhitungan')
+            ->assertSee('Total harga input')
             ->assertSee('Total (DPP + PPN)')
             ->assertSee('data-invoice-number="001/INV/', false)
             ->assertSee('data-po-number="001/PO/', false);
@@ -131,7 +131,7 @@ class DocumentDuplicateTest extends TestCase
             ->assertOk()
             ->assertSee('PO-FILTER-001')
             ->assertDontSee('INV-FILTER-001')
-            ->assertSee('Kelola Purchase Order (PO)');
+            ->assertSee('Kelola PO');
 
         $this->actingAs($user)
             ->get(route('documents.index'))

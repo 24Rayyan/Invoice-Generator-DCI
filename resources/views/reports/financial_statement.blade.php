@@ -456,3 +456,7 @@
     document.addEventListener('DOMContentLoaded', initializeLedgerPagination);
 </script>
 @endpush
+
+@push('scripts')
+    @include('reports.partials._label-cells')
+@endpush

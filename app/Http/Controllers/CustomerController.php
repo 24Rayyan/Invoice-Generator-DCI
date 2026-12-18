@@ -4,9 +4,27 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class CustomerController extends Controller
 {
+    /** Tolak ID pajak (NPWP/NIK/Paspor) yang sudah dipakai customer lain. */
+    private function assertTaxIdIsUnique(?string $number, ?string $type, ?int $ignoreId = null): void
+    {
+        if (blank($number)) {
+            return;
+        }
+        if (in_array($type, ['NPWP16', 'NIK'], true)) {
+            $number = preg_replace('/[^0-9]/', '', $number);
+        }
+        $exists = Customer::where('tax_id_number', $number)
+            ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->exists();
+        if ($exists) {
+            throw ValidationException::withMessages(['tax_id_number' => 'ID pajak ini sudah terdaftar pada customer lain.']);
+        }
+    }
+
     public function index()
     {
         $customers = Customer::latest()->get();
@@ -33,6 +51,8 @@ class CustomerController extends Controller
             'name.required' => 'Nama customer/perusahaan wajib diisi.',
             'tax_id_type.in' => 'Jenis ID Pajak harus berupa NPWP16, NIK, atau PASPOR.',
         ]);
+
+        $this->assertTaxIdIsUnique($request->tax_id_number, $request->tax_id_type);
 
         $data = $request->all();
         // Bersihkan spasi/tanda baca jika ada pada NPWP/NITKU
@@ -75,6 +95,7 @@ class CustomerController extends Controller
         ]);
 
         $customer = Customer::findOrFail($id);
+        $this->assertTaxIdIsUnique($request->tax_id_number, $request->tax_id_type, $customer->id);
         $data = $request->all();
 
         if (!empty($data['tax_id_number']) && in_array($data['tax_id_type'], ['NPWP16', 'NIK'])) {

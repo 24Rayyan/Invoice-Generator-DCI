@@ -10,6 +10,33 @@ use Illuminate\Validation\Rule; // Ditambahkan import Rule yang benar
 
 class UserController extends Controller
 {
+    /**
+     * Hanya super_admin yang boleh memberi role super_admin atau mengelola akun super_admin.
+     * Mencegah eskalasi hak akses oleh pemegang modul user_management biasa.
+     */
+    private function actorIsFullAccess(): bool
+    {
+        return (bool) auth()->user()?->role?->hasFullAccess();
+    }
+
+    private function denyUnlessMayManage(User $target): void
+    {
+        abort_if(
+            ! $this->actorIsFullAccess() && $target->role?->hasFullAccess(),
+            403,
+            'Hanya Super Admin yang dapat mengelola akun Super Admin.'
+        );
+    }
+
+    private function denyUnlessMayAssign(int|string $roleId): void
+    {
+        abort_if(
+            ! $this->actorIsFullAccess() && Role::findOrFail($roleId)->hasFullAccess(),
+            403,
+            'Hanya Super Admin yang dapat memberikan role Super Admin.'
+        );
+    }
+
     public function index()
     {
         $users = User::with('role')->latest()->get();
@@ -26,6 +53,8 @@ class UserController extends Controller
             'password' => 'required|string|min:6',
             'role_id'  => 'required|exists:roles,id',
         ]);
+
+        $this->denyUnlessMayAssign($validated['role_id']);
 
         // 2. Ambil data Role
         $role = Role::findOrFail($validated['role_id']);
@@ -51,6 +80,10 @@ class UserController extends Controller
             'role_id'  => ['required', 'exists:roles,id'],
         ]);
 
+        $this->denyUnlessMayManage($user);
+        $this->denyUnlessMayAssign($request->role_id);
+        abort_if(auth()->id() === $user->id && ! $this->actorIsFullAccess() && (int) $request->role_id !== (int) $user->role_id, 403, 'Anda tidak dapat mengubah role Anda sendiri.');
+
         $user->update([
             'username' => $request->username,
             'role_id'  => $request->role_id,
@@ -62,6 +95,8 @@ class UserController extends Controller
     // 2. Toggle Status Aktif / Nonaktif
     public function toggleStatus(User $user)
     {
+        $this->denyUnlessMayManage($user);
+
         if (auth()->id() === $user->id) {
             return back()->with('error', 'Kamu tidak bisa menonaktifkan akun sendiri!');
         }
@@ -77,6 +112,8 @@ class UserController extends Controller
     // 3. Reset Password Custom
     public function resetPassword(Request $request, User $user)
     {
+        $this->denyUnlessMayManage($user);
+
         $request->validate([
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
@@ -91,6 +128,8 @@ class UserController extends Controller
     // 4. Delete User
     public function destroy(User $user)
     {
+        $this->denyUnlessMayManage($user);
+
         if (auth()->id() === $user->id) {
             return back()->with('error', 'Kamu tidak bisa menghapus akun sendiri!');
         }

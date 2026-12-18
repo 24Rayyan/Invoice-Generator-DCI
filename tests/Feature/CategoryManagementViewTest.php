@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\User;
-use Database\Seeders\CategorySeeder;
+use Tests\Fixtures\CategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -36,7 +36,7 @@ class CategoryManagementViewTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('categories.index', ['per_page' => 25]))
             ->assertOk()
-            ->assertSee('Chart of Accounts & Kategori Pajak', false)
+            ->assertSee('Bagan Akun & Kategori Pajak', false)
             ->assertSee('Akun Sesuai Filter')
             ->assertSee('Cari & Filter Akun', false)
             ->assertSee('Status Fiskal SPT Tahunan')

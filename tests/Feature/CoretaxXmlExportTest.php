@@ -27,6 +27,12 @@ class CoretaxXmlExportTest extends TestCase
     {
         parent::setUp();
 
+        $this->actingAs(\App\Models\User::create([
+            'username' => 'coretax_admin', 'name' => 'Coretax Admin', 'email' => 'coretax@example.test',
+            'password' => \Illuminate\Support\Facades\Hash::make('password'),
+            'role_id' => \App\Models\Role::where('name', 'super_admin')->firstOrFail()->id, 'is_active' => true,
+        ]));
+
         // 1. Setting Penjual
         $this->setting = Setting::create([
             'company_name'       => 'PT DWITAMA CIPTA INTERNUSA',

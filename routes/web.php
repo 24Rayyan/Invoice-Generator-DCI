@@ -113,7 +113,7 @@ Route::middleware(['auth'])->group(function () {
 
     // --- TRANSAKSI KEUANGAN & PENGELUARAN (EXPENSES / ARUS KAS) ---
     Route::middleware(['module:expenses'])->group(function () {
-        Route::resource('transactions', TransactionController::class);
+        Route::resource('transactions', TransactionController::class)->except(['show']);
         Route::get('/transactions/{transaction}/receipt', [TransactionController::class, 'downloadReceipt'])->name('transactions.receipt');
     });
 

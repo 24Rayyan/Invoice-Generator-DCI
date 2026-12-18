@@ -7,6 +7,8 @@ use App\Models\ActivityLog;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class LoginController extends Controller
 {
@@ -25,6 +27,16 @@ class LoginController extends Controller
             'username' => ['required', 'string'],
             'password' => ['required'],
         ]);
+
+        // Batasi percobaan login (per username + IP): 5 kali per menit.
+        $throttleKey = Str::lower($credentials['username']).'|'.$request->ip();
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return back()->withErrors([
+                'username' => "Terlalu banyak percobaan login. Coba lagi dalam {$seconds} detik.",
+            ])->onlyInput('username');
+        }
 
         // 2. Attempt Login dengan username
         if (Auth::attempt(['username' => $credentials['username'], 'password' => $credentials['password']], $request->boolean('remember'))) {
@@ -48,6 +60,7 @@ class LoginController extends Controller
                 ]);
             }
 
+            RateLimiter::clear($throttleKey);
             $request->session()->regenerate();
 
             ActivityLogger::log(
@@ -58,6 +71,8 @@ class LoginController extends Controller
 
             return redirect()->intended('/dashboard');
         }
+
+        RateLimiter::hit($throttleKey, 60);
 
         ActivityLogger::log(
             ActivityLog::ACTION_LOGIN_FAILED,

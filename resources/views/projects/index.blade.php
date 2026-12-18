@@ -33,6 +33,14 @@
         background-position: right .75rem center;
     }
 
+    /* Filter daftar proyek: di layar sempit tersusun vertikal dan tidak melebihi kartu */
+    @media (max-width: 767.98px) {
+        #project-filter-form { flex-wrap: wrap; width: 100%; }
+        #project-filter-form .form-control { flex: 1 1 100%; min-width: 0 !important; }
+        #project-filter-form .project-status-filter { flex: 1 1 9rem; min-width: 0; width: auto; }
+        .card-header > .d-flex.flex-wrap { width: 100%; }
+    }
+
     .project-pagination .pagination {
         margin: 0;
     }

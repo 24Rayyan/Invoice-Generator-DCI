@@ -6,6 +6,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use App\Http\Middleware\CheckModuleAccess;
 use App\Http\Middleware\LockRequestsDuringMaintenance;
+use App\Http\Middleware\SecurityHeaders;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 | Request::HEADER_X_FORWARDED_PROTO,
         );
         $middleware->appendToGroup('web', LockRequestsDuringMaintenance::class);
+        $middleware->appendToGroup('web', SecurityHeaders::class);
         $middleware->alias([
             'module' => CheckModuleAccess::class,
         ]);

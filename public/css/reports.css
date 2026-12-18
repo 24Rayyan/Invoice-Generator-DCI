@@ -194,6 +194,21 @@
     .rpt-filter .col-12.col-lg-3 { display: grid; grid-template-columns: 1fr 1fr; }
     .rpt-filter .col-12.col-lg-3 .btn { width: 100%; min-height: 44px; }
     .rpt-panel .table-responsive { overflow: visible; }
+    /* min-width inline pada tabel (untuk desktop) tidak boleh memaksa kartu melebihi layar */
+    .rpt-table { min-width: 0 !important; }
+    .rpt-table .text-truncate { white-space: normal; max-width: none !important; }
+    .rpt-table > tfoot, .rpt-table > tfoot > tr { display: block; }
+    .rpt-table > tfoot > tr {
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem .75rem;
+        margin: 0 .6rem .6rem; padding: .85rem 1rem;
+        background: var(--erp-primary-soft); border: 1px solid var(--erp-line-strong); border-radius: var(--erp-radius);
+    }
+    .rpt-table > tfoot > tr > td { display: block; padding: 0 !important; border: 0 !important; text-align: left !important; background: transparent !important; min-width: 0; overflow-wrap: anywhere; }
+    .rpt-table > tfoot > tr > td:first-child { grid-column: 1 / -1; font-weight: 700; }
+    .rpt-table > tfoot > tr > td[data-label]::before {
+        content: attr(data-label); display: block; margin-bottom: .15rem;
+        font-size: .64rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--erp-text-3);
+    }
     .rpt-table,
     .rpt-table > tbody { display: block; width: 100%; }
     .rpt-table > thead { display: none; }

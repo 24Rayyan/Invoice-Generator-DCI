@@ -27,8 +27,8 @@ class TransactionRequest extends FormRequest
         return [
             'type'              => [$this->isMethod('POST') ? 'required' : 'sometimes', 'in:income,expense'],
             'category_id'       => ['required', 'exists:categories,id'],
-            'amount'            => ['required', 'numeric', 'min:1'],
-            'transaction_date'  => ['required', 'date'],
+            'amount'            => ['required', 'numeric', 'min:1', 'max:100000000000000'],
+            'transaction_date'  => ['required', 'date', 'after_or_equal:2000-01-01', 'before_or_equal:2100-12-31'],
             'payment_method'    => ['required', 'string'],
             'description'       => ['nullable', 'string'],
             'invoice_id'        => [

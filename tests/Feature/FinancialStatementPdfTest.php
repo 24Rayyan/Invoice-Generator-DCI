@@ -9,7 +9,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Exports\FinancialStatementExport;
 use App\Services\FinancialReportService;
-use Database\Seeders\CategorySeeder;
+use Tests\Fixtures\CategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Maatwebsite\Excel\Facades\Excel;

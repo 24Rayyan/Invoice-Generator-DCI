@@ -27,11 +27,8 @@ class FinancialSummaryKpiTest extends TestCase
                 'end_date' => '2026-01-31',
             ]))
             ->assertOk()
-            ->assertSee('position-absolute top-0 start-0 bottom-0 bg-danger', false)
-            ->assertSee('bg-danger-subtle text-danger', false)
-            ->assertSee('report-kpi-value fw-bold text-dark mb-1', false)
-            ->assertSee('Net Loss')
-            ->assertSee('Rp -100');
+            ->assertSee('Rugi bersih')
+            ->assertSee('<div class="rpt-fig-value neg">Rp -100</div>', false);
 
         $income->update(['amount' => 400]);
 
@@ -41,10 +38,9 @@ class FinancialSummaryKpiTest extends TestCase
                 'end_date' => '2026-01-31',
             ]))
             ->assertOk()
-            ->assertSee('position-absolute top-0 start-0 bottom-0 bg-primary', false)
-            ->assertSee('bg-primary-subtle text-primary', false)
-            ->assertSee('Net Profit')
-            ->assertSee('Rp 100');
+            ->assertSee('Laba bersih')
+            ->assertSee('<div class="rpt-fig-value ">Rp 100</div>', false)
+            ->assertDontSee('<div class="rpt-fig-value neg">', false);
     }
 
     private function createReportUser(): User

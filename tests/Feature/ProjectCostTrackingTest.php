@@ -11,7 +11,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Services\ProjectMarginService;
 use App\Services\TransactionService;
-use Database\Seeders\CategorySeeder;
+use Tests\Fixtures\CategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -342,7 +342,7 @@ class ProjectCostTrackingTest extends TestCase
         $this->actingAs($this->user)
             ->get(route('documents.show', $invoice))
             ->assertOk()
-            ->assertSee('Net Margin')
+            ->assertSee('Margin Bersih')
             ->assertSee('Hubungkan Kas')
             ->assertSee('Tanggal Mulai')
             ->assertSee('Tanggal Akhir')
@@ -371,8 +371,8 @@ class ProjectCostTrackingTest extends TestCase
         $this->actingAs($this->user)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Dashboard Keuangan')
-            ->assertSee('Executive Summary')
+            ->assertSee('Ringkasan Keuangan')
+            ->assertSee('Ringkasan Utama')
             ->assertSee('INV-DASHBOARD/X/2026')
             ->assertSee('PO-DASHBOARD/X/2026')
             ->assertSee($expense->transaction_number)
@@ -446,15 +446,15 @@ class ProjectCostTrackingTest extends TestCase
                 'end_date' => '2026-10-31',
             ]))
             ->assertOk()
-            ->assertSee('Laporan Keuangan Profesional')
-            ->assertSee('Filter Laporan')
+            ->assertSee('Laporan Keuangan')
+            ->assertSee('Terapkan filter')
             ->assertSee('Tanggal mulai')
-            ->assertSee('Ringkasan Keuangan')
-            ->assertSee('Rekap Penagihan')
-            ->assertSee('Rincian Buku Kas Kronologis')
+            ->assertSee('Total pengeluaran')
+            ->assertSee('Penagihan invoice')
+            ->assertSee('Buku kas kronologis')
             ->assertSee('ledgerPerPage')
             ->assertSee('ledgerPagination')
-            ->assertSee('Rekapitulasi per Akun Kategori')
+            ->assertSee('Rekapitulasi per akun (COA)')
             ->assertSee('250.000')
             ->assertSee('financial-statement/pdf?start_date=2026-10-01', false);
     }

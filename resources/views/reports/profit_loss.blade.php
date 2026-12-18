@@ -31,7 +31,7 @@
     {{-- Pemilihan periode: tahun pajak dan bulan buku --}}
     <section class="rpt-filter" aria-label="Periode laporan">
         <form method="GET" action="{{ route('reports.profit_loss') }}" class="row g-2 align-items-end">
-            <div class="col-6 col-md-3 col-xl-2">
+            <div class="col-12 col-sm-6 col-md-3 col-xl-2">
                 <label for="plYear" class="form-label">Tahun pajak</label>
                 <select id="plYear" name="year" class="form-select form-select-sm smooth-dropdown" data-placeholder="Pilih tahun..." onchange="this.form.submit()">
                     @foreach($availableYears as $yr)
@@ -39,7 +39,7 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-6 col-md-4 col-xl-3">
+            <div class="col-12 col-sm-6 col-md-4 col-xl-3">
                 <label for="plMonth" class="form-label">Bulan buku</label>
                 <select id="plMonth" name="month" class="form-select form-select-sm smooth-dropdown" data-placeholder="Pilih bulan..." onchange="this.form.submit()">
                     <option value="" {{ empty($month) ? 'selected' : '' }}>Sepanjang tahun (tahunan)</option>
@@ -203,3 +203,7 @@
     @endif
 </div>
 @endsection
+
+@push('scripts')
+    @include('reports.partials._label-cells')
+@endpush

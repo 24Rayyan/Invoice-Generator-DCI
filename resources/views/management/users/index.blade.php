@@ -304,9 +304,10 @@
     .um-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; padding: .85rem 1.1rem; border-bottom: 1px solid var(--erp-line); }
     .um-panel-head h2 { font-size: .95rem; font-weight: 700; margin: 0; }
     .um-panel-head .meta { font-size: .8rem; color: var(--erp-text-3); font-variant-numeric: tabular-nums; }
-    .um-tools { display: flex; flex-wrap: wrap; gap: .5rem; }
-    .um-tools input { min-width: 250px; }
-    .um-tools select { min-width: 150px; }
+    .um-tools { display: flex; flex-wrap: wrap; gap: .5rem; flex: 1 1 340px; max-width: 100%; }
+    .um-tools > div { min-width: 0; flex: 1 1 140px; }
+    .um-tools > div:first-child { flex: 2 1 200px; }
+    .um-tools input, .um-tools select { width: 100%; min-width: 0; }
 
     .um-table { width: 100%; border-collapse: collapse; font-size: .86rem; }
     .um-table thead th { background: var(--erp-surface-2); color: var(--erp-text-3); font-size: .72rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; padding: .65rem 1rem; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--erp-line-strong); }
@@ -319,9 +320,9 @@
 
     .um-user { display: inline-flex; align-items: center; gap: .6rem; min-width: 0; }
     .um-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--erp-primary-soft); color: var(--erp-primary-hover); display: grid; place-items: center; font-size: .72rem; font-weight: 700; flex-shrink: 0; }
-    .um-user-name { font-weight: 600; color: var(--erp-ink); overflow-wrap: anywhere; }
+    .um-user-name { font-weight: 600; color: var(--erp-ink); overflow-wrap: break-word; }
     .um-self { font-size: .7rem; font-weight: 600; color: var(--erp-text-2); background: #eef1f6; border-radius: 5px; padding: .05rem .4rem; }
-    .um-email { color: var(--erp-text-2); overflow-wrap: anywhere; }
+    .um-email { color: var(--erp-text-2); overflow-wrap: break-word; }
 
     .um-status { display: inline-flex; align-items: center; gap: .4rem; font-size: .8rem; font-weight: 600; }
     .um-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--erp-line-strong); }

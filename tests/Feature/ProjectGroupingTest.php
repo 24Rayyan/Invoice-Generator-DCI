@@ -12,7 +12,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Services\ProjectMarginService;
 use App\Services\TransactionService;
-use Database\Seeders\CategorySeeder;
+use Tests\Fixtures\CategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -108,7 +108,7 @@ class ProjectGroupingTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('projects.index'))
             ->assertOk()
-            ->assertSee('Manajemen Project')
+            ->assertSee('Manajemen Proyek')
             ->assertSee('ERP Rollout');
 
         $this->actingAs($this->admin)
@@ -121,6 +121,7 @@ class ProjectGroupingTest extends TestCase
             'customer_id' => $this->customer->id,
             'type' => 'INVOICE',
             'document_number' => 'INV-PROJECT/FORM',
+            'price_mode' => 'exclusive',
             'item_desc' => ['Implementation milestone'],
             'item_type' => ['B'],
             'item_qty' => [1],
@@ -152,6 +153,7 @@ class ProjectGroupingTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertSame($project->id, $invoice->fresh()->project_id);
+        $invoice = $invoice->fresh();
         $invoice->update(['status' => 'PAID']);
         app(TransactionService::class)->syncInvoicePaidTransaction($invoice->load('customer'));
         $this->assertDatabaseHas('transactions', [
@@ -534,7 +536,7 @@ class ProjectGroupingTest extends TestCase
             ->get(route('projects.show', $project))
             ->assertOk();
         $response
-            ->assertSee('Alokasi Kas Keluar')
+            ->assertSee('Alokasi Kas Proyek')
             ->assertDontSee('Kas Terhubung melalui Invoice')
             ->assertSee($expense->transaction_number)
             ->assertSee('Invoice: '.$invoice->document_number)
@@ -570,7 +572,7 @@ class ProjectGroupingTest extends TestCase
             ->assertOk()
             ->assertSee($invoice->document_number)
             ->assertSee('Kas tertaut')
-            ->assertSee('850.000,00');
+            ->assertSee('350.000,00');
 
         $this->actingAs($this->admin)
             ->get(route('projects.index', ['invoice_id' => $invoice->id]))

@@ -43,8 +43,8 @@ class RoleManagementTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('management.roles.index'))
             ->assertOk()
-            ->assertSee('Role & Module Access Matrix', false)
-            ->assertSee('Total Role')
+            ->assertSee('Matriks Peran & Hak Akses Modul', false)
+            ->assertSee('Total Peran')
             ->assertSee('Project Manager')
             ->assertSee(route('management.roles.destroy', $role));
     }
@@ -66,7 +66,7 @@ class RoleManagementTest extends TestCase
         $response = $this->actingAs($this->admin)
             ->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])
             ->withHeader('X-Forwarded-Proto', 'https')
-            ->get(route('management.users.index'));
+            ->get('http://localhost/management/users');
 
         $response->assertOk()
             ->assertSee('form.action = "https://localhost/management/users/" + id;', false);

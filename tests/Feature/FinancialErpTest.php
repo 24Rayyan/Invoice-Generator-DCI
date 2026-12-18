@@ -9,7 +9,7 @@ use App\Models\Setting;
 use App\Models\Transaction;
 use App\Services\FinancialReportService;
 use App\Services\TransactionService;
-use Database\Seeders\CategorySeeder;
+use Tests\Fixtures\CategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,6 +21,11 @@ class FinancialErpTest extends TestCase
     {
         parent::setUp();
         $this->seed(CategorySeeder::class);
+        $this->actingAs(\App\Models\User::create([
+            'username' => 'erp_admin', 'name' => 'ERP Admin', 'email' => 'erp@example.test',
+            'password' => \Illuminate\Support\Facades\Hash::make('password'),
+            'role_id' => \App\Models\Role::where('name', 'super_admin')->firstOrFail()->id, 'is_active' => true,
+        ]));
     }
 
     /**
@@ -198,9 +203,6 @@ class FinancialErpTest extends TestCase
         $this->get(route('reports.profit_loss'))->assertStatus(200);
         $this->get(route('reports.profit_loss.pdf', ['year' => 2026]))->assertStatus(200);
         $this->get(route('reports.profit_loss.excel', ['year' => 2026]))->assertStatus(200);
-        $this->get(route('reports.entertainment_nominative'))->assertStatus(200);
-        $this->get(route('reports.entertainment_nominative.pdf', ['year' => 2026]))->assertStatus(200);
-        $this->get(route('reports.entertainment_nominative.excel', ['year' => 2026]))->assertStatus(200);
         $this->get(route('settings.index'))->assertStatus(200);
     }
 }

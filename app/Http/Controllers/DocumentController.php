@@ -142,6 +142,14 @@ class DocumentController extends Controller
 
     private function documentList(Request $request, string $documentType)
     {
+        // Filter hanya menerima string; input array (mis. ?period[]=x) dibuang agar tidak 500.
+        foreach (['period', 'status'] as $filter) {
+            if (is_array($request->input($filter))) {
+                $request->query->remove($filter);
+                $request->request->remove($filter);
+            }
+        }
+
         $setting = Setting::getSetting();
 
         $query = Document::with(['customer', 'items', 'generatedInvoice']);
@@ -152,7 +160,7 @@ class DocumentController extends Controller
         }
 
         // 1. Filter Berdasarkan Periode (YYYY-MM)
-        if ($request->filled('period')) {
+        if ($request->filled('period') && is_string($request->period)) {
             $parts = explode('-', $request->period);
             if (count($parts) === 2) {
                 $year = $parts[0];
@@ -287,19 +295,21 @@ class DocumentController extends Controller
             'document_number'      => 'required|unique:documents,document_number',
             'description'          => 'nullable|string|max:2000',
             'price_mode'           => $request->type === 'INVOICE' ? 'required|in:exclusive,inclusive' : 'nullable|in:exclusive,inclusive',
-            'item_desc'            => 'required|array|min:1',
+            'item_desc'            => 'required|array|min:1|max:200',
+            'item_desc.*'          => 'required|string|max:1000',
             'item_type'            => $request->type === 'INVOICE'
-                ? 'required|array|size:' . count($request->input('item_desc', []))
+                ? 'required|array|size:' . $this->itemCount($request)
                 : 'nullable|array',
             'item_type.*'          => $request->type === 'INVOICE' ? 'required|in:A,B' : 'nullable|in:A,B',
             'item_notes'           => 'nullable|array',
-            'item_qty'             => 'required|array',
-            'item_qty.*'           => 'required|numeric|min:0.01',
-            'item_unit'            => $request->type === 'PO' ? 'nullable|array' : 'required|array',
+            'item_notes.*'         => 'nullable|string|max:2000',
+            'item_qty'             => 'required|array|size:'.$this->itemCount($request),
+            'item_qty.*'           => 'required|numeric|min:0.01|max:1000000',
+            'item_unit'            => $request->type === 'PO' ? 'nullable|array' : 'required|array|size:'.$this->itemCount($request),
             'item_unit.*'          => $request->type === 'PO' ? 'nullable|string' : 'required|string',
-            'item_price'           => $request->type === 'PO' ? 'nullable|array' : 'required|array',
-            'item_price.*'         => $request->type === 'PO' ? 'nullable|numeric|min:0' : 'required|numeric|min:0',
-            'rounding_discount'    => 'nullable|numeric|min:0',
+            'item_price'           => $request->type === 'PO' ? 'nullable|array' : 'required|array|size:'.$this->itemCount($request),
+            'item_price.*'         => $request->type === 'PO' ? 'nullable|numeric|min:0|max:100000000000' : 'required|numeric|min:0|max:100000000000',
+            'rounding_discount'    => 'nullable|numeric|min:0|max:100000000000000',
             'tax_transaction_code' => 'nullable|string|max:10',
             'tax_invoice_date'     => 'nullable|date',
             'payment_note'         => 'nullable|string',
@@ -360,6 +370,14 @@ class DocumentController extends Controller
 
         return redirect()->route($request->type === 'PO' ? 'purchase-orders.index' : 'documents.index')
             ->with('success', 'Dokumen berhasil dibuat');
+    }
+
+    /** Jumlah baris item yang dikirim; aman terhadap input non-array. */
+    private function itemCount(Request $request): int
+    {
+        $items = $request->input('item_desc');
+
+        return is_array($items) ? count($items) : 0;
     }
 
     private function calculateDocumentAmounts(Request $request, float $taxRate): array
@@ -433,26 +451,28 @@ class DocumentController extends Controller
         $document = Document::findOrFail($id);
         $canManageProjects = auth()->user()->hasAccess('projects');
         $request->validate([
-            'customer_id'          => 'required',
+            'customer_id'          => 'required|exists:customers,id',
             'project_id'           => $canManageProjects ? 'nullable|integer|exists:projects,id' : 'prohibited',
-            'type'                 => 'required|in:INVOICE,PO',
+            'type'                 => ['required', Rule::in([$document->type])],
             'document_number'      => 'required|unique:documents,document_number,' . $id,
             'description'          => 'nullable|string|max:2000',
             'price_mode'           => $request->type === 'INVOICE' ? 'required|in:exclusive,inclusive' : 'nullable|in:exclusive,inclusive',
-            'status'               => 'required',
-            'item_desc'            => 'required|array|min:1',
+            'status'               => 'required|in:DRAFT,SENT,PAID',
+            'item_desc'            => 'required|array|min:1|max:200',
+            'item_desc.*'          => 'required|string|max:1000',
             'item_type'            => $request->type === 'INVOICE'
-                ? 'required|array|size:' . count($request->input('item_desc', []))
+                ? 'required|array|size:' . $this->itemCount($request)
                 : 'nullable|array',
             'item_type.*'          => $request->type === 'INVOICE' ? 'required|in:A,B' : 'nullable|in:A,B',
             'item_notes'           => 'nullable|array',
-            'item_qty'             => 'required|array',
-            'item_qty.*'           => 'required|numeric|min:0.01',
-            'item_unit'            => $request->type === 'PO' ? 'nullable|array' : 'required|array',
+            'item_notes.*'         => 'nullable|string|max:2000',
+            'item_qty'             => 'required|array|size:'.$this->itemCount($request),
+            'item_qty.*'           => 'required|numeric|min:0.01|max:1000000',
+            'item_unit'            => $request->type === 'PO' ? 'nullable|array' : 'required|array|size:'.$this->itemCount($request),
             'item_unit.*'          => $request->type === 'PO' ? 'nullable|string' : 'required|string',
-            'item_price'           => $request->type === 'PO' ? 'nullable|array' : 'required|array',
-            'item_price.*'         => $request->type === 'PO' ? 'nullable|numeric|min:0' : 'required|numeric|min:0',
-            'rounding_discount'    => 'nullable|numeric|min:0',
+            'item_price'           => $request->type === 'PO' ? 'nullable|array' : 'required|array|size:'.$this->itemCount($request),
+            'item_price.*'         => $request->type === 'PO' ? 'nullable|numeric|min:0|max:100000000000' : 'required|numeric|min:0|max:100000000000',
+            'rounding_discount'    => 'nullable|numeric|min:0|max:100000000000000',
             'tax_transaction_code' => 'nullable|string|max:10',
             'tax_invoice_date'     => 'nullable|date',
             'payment_note'         => 'nullable|string',

@@ -84,6 +84,15 @@ class RoleController extends Controller
             'modules.*' => ['exists:modules,id'],
         ]);
 
+        $actor = auth()->user();
+        if (! $actor->role?->hasFullAccess()) {
+            // Non-super_admin: tidak boleh mengubah role sendiri / super_admin,
+            // dan hanya boleh memberi modul yang ia miliki.
+            abort_if($role->hasFullAccess() || (int) $role->id === (int) $actor->role_id, 403, 'Anda tidak dapat mengubah hak akses role ini.');
+            $ownIds = $actor->role->modules()->pluck('modules.id')->all();
+            abort_if(array_diff(array_map('intval', $request->input('modules', [])), $ownIds) !== [], 403, 'Anda hanya dapat memberikan modul yang Anda miliki.');
+        }
+
         $previousModules = $role->modules()->orderBy('key')->pluck('key')->all();
         $role->modules()->sync($request->input('modules', []));
         $currentModules = $role->modules()->orderBy('key')->pluck('key')->all();
