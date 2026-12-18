@@ -162,10 +162,10 @@ class TransactionController extends Controller
     {
         $category = Category::findOrFail($request->category_id);
 
-        // Jika kategori adalah 5-201 (Jamuan/Entertainment), data nominatif wajib diisi
-        if ($category->code === '5-201' && empty($request->attendee_name)) {
+        // Jika kategori ditandai Wajib Nominatif (mis. Jamuan/Entertainment), data nominatif wajib diisi
+        if ($category->requires_nominative && empty($request->attendee_name)) {
             return back()->withInput()->withErrors([
-                'attendee_name' => 'Kategori Biaya Entertainment (5-201) wajib melengkapi rincian Daftar Nominatif (Nama Relasi, Instansi, dsb) untuk keperluan SPT Tahunan.'
+                'attendee_name' => 'Kategori ini (Wajib Nominatif) wajib melengkapi rincian Daftar Nominatif (Nama Relasi, Instansi, dsb) untuk keperluan SPT Tahunan.'
             ]);
         }
 
@@ -223,9 +223,9 @@ class TransactionController extends Controller
 
         $category = Category::findOrFail($request->category_id);
 
-        if ($category->code === '5-201' && empty($request->attendee_name)) {
+        if ($category->requires_nominative && empty($request->attendee_name)) {
             return back()->withInput()->withErrors([
-                'attendee_name' => 'Kategori Biaya Entertainment (5-201) wajib melengkapi rincian Daftar Nominatif (Nama Relasi, Instansi, dsb) untuk keperluan SPT Tahunan.'
+                'attendee_name' => 'Kategori ini (Wajib Nominatif) wajib melengkapi rincian Daftar Nominatif (Nama Relasi, Instansi, dsb) untuk keperluan SPT Tahunan.'
             ]);
         }
 

@@ -77,6 +77,7 @@
                                     <option value="{{ $cat->id }}" 
                                         data-type="{{ $cat->type }}"
                                         data-code="{{ $cat->code }}"
+                                        data-nominative="{{ $cat->requires_nominative ? '1' : '0' }}"
                                         data-deductible="{{ $cat->is_tax_deductible ? '1' : '0' }}"
                                         {{ old('category_id') == $cat->id ? 'selected' : '' }}>
                                         [{{ $cat->code }}] {{ $cat->name }} {{ $cat->type == 'expense' ? ($cat->is_tax_deductible ? '(Dapat dikurangkan)' : '(Koreksi fiskal)') : '' }}
@@ -172,6 +173,7 @@
     function onCategoryChange() {
         var selectedOpt = $('#categorySelect').find(':selected');
         var code = selectedOpt.data('code');
+        var requiresNominative = String(selectedOpt.data('nominative')) === '1';
         var isDeductible = selectedOpt.data('deductible');
         var catType = selectedOpt.data('type');
 
@@ -192,7 +194,7 @@
         }
 
         // Jika kode 5-201 (Entertainment / Jamuan)
-        if (code === '5-201') {
+        if (requiresNominative) {
             $('#entertainmentSection').show();
         } else {
             $('#entertainmentSection').hide();

@@ -67,6 +67,7 @@
                                     <option value="{{ $cat->id }}" 
                                         data-type="{{ $cat->type }}"
                                         data-code="{{ $cat->code }}"
+                                        data-nominative="{{ $cat->requires_nominative ? '1' : '0' }}"
                                         data-deductible="{{ $cat->is_tax_deductible ? '1' : '0' }}"
                                         {{ old('category_id', $transaction->category_id) == $cat->id ? 'selected' : '' }}>
                                         [{{ $cat->code }}] {{ $cat->name }}
@@ -175,6 +176,7 @@
     function onCategoryChange() {
         var selectedOpt = $('#categorySelect').find(':selected');
         var code = selectedOpt.data('code');
+        var requiresNominative = String(selectedOpt.data('nominative')) === '1';
         var isDeductible = selectedOpt.data('deductible');
         var catType = selectedOpt.data('type');
 
@@ -194,7 +196,7 @@
             $('#categoryBadgeInfo').html('<span class="badge bg-success-subtle text-success border border-success-subtle"><i class="fa-solid fa-arrow-down-left me-1"></i> Pendapatan Usaha</span>');
         }
 
-        if (code === '5-201') {
+        if (requiresNominative) {
             $('#entertainmentSection').slideDown();
         } else {
             $('#entertainmentSection').slideUp();

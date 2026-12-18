@@ -15,11 +15,13 @@ class Category extends Model
         'name',
         'type',
         'is_tax_deductible',
+        'requires_nominative',
         'description',
     ];
 
     protected $casts = [
         'is_tax_deductible' => 'boolean',
+        'requires_nominative' => 'boolean',
     ];
 
     /**

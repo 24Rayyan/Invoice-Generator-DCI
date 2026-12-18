@@ -54,6 +54,7 @@ class CategoryController extends Controller
             'name'              => 'required|string|max:255',
             'type'              => 'required|in:income,expense',
             'is_tax_deductible' => 'required|boolean',
+            'requires_nominative' => 'nullable|boolean',
             'description'       => 'nullable|string',
         ]);
 
@@ -62,6 +63,7 @@ class CategoryController extends Controller
             'name'              => $request->name,
             'type'              => $request->type,
             'is_tax_deductible' => (bool) $request->is_tax_deductible,
+            'requires_nominative' => $request->boolean('requires_nominative'),
             'description'       => $request->description,
         ]);
 
@@ -78,6 +80,7 @@ class CategoryController extends Controller
             'name'              => 'required|string|max:255',
             'type'              => 'required|in:income,expense',
             'is_tax_deductible' => 'required|boolean',
+            'requires_nominative' => 'nullable|boolean',
             'description'       => 'nullable|string',
         ]);
 
@@ -86,6 +89,7 @@ class CategoryController extends Controller
             'name'              => $request->name,
             'type'              => $request->type,
             'is_tax_deductible' => (bool) $request->is_tax_deductible,
+            'requires_nominative' => $request->boolean('requires_nominative'),
             'description'       => $request->description,
         ]);
 

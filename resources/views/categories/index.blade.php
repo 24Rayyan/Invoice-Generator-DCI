@@ -261,7 +261,7 @@
                         </td>
                         <td class="mc-title mc-o1" data-label="Nama Akun">
                             <span class="fw-bold text-dark">{{ $category->name }}</span>
-                            @if($category->code === '5-201')
+                            @if($category->requires_nominative)
                                 <span class="badge bg-primary ms-1" style="font-size: 0.675rem;">Wajib Nominatif</span>
                             @endif
                         </td>
@@ -307,6 +307,7 @@
                                     data-name="{{ $category->name }}"
                                     data-type="{{ $category->type }}"
                                     data-is_tax_deductible="{{ $category->is_tax_deductible ? '1' : '0' }}"
+                                    data-requires_nominative="{{ $category->requires_nominative ? '1' : '0' }}"
                                     data-description="{{ $category->description }}"
                                     title="Edit akun {{ $category->code }}" aria-label="Edit akun {{ $category->code }}">
                                     <i class="fa-solid fa-pencil"></i>
@@ -367,7 +368,9 @@
         </div>
     </div>
 </div>
+</div>
 
+@push('modals')
 <!-- Modal Tambah Akun Kategori -->
 <div class="modal fade" id="createCategoryModal" tabindex="-1" aria-labelledby="createCategoryModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
@@ -415,6 +418,14 @@
                                     </label>
                                     <div class="text-muted font-xs ms-4">Biaya pribadi, denda pajak, sumbangan non-daftar, atau biaya tanpa bukti sah.</div>
                                 </div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input type="hidden" name="requires_nominative" value="0">
+                                <input class="form-check-input" type="checkbox" role="switch" name="requires_nominative" id="requiresNominative" value="1">
+                                <label class="form-check-label fw-semibold text-dark font-sm" for="requiresNominative">Wajib Daftar Nominatif</label>
+                                <div class="text-muted font-xs">Transaksi dengan akun ini wajib melengkapi rincian nominatif (nama relasi, instansi, dsb) untuk lampiran SPT Tahunan.</div>
                             </div>
                         </div>
                         <div class="col-12">
@@ -482,6 +493,14 @@
                             </div>
                         </div>
                         <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input type="hidden" name="requires_nominative" value="0">
+                                <input class="form-check-input" type="checkbox" role="switch" name="requires_nominative" id="edit_requiresNominative" value="1">
+                                <label class="form-check-label fw-semibold text-dark font-sm" for="edit_requiresNominative">Wajib Daftar Nominatif</label>
+                                <div class="text-muted font-xs">Transaksi dengan akun ini wajib melengkapi rincian nominatif (nama relasi, instansi, dsb) untuk lampiran SPT Tahunan.</div>
+                            </div>
+                        </div>
+                        <div class="col-12">
                             <label class="form-label fw-bold text-dark font-sm">Keterangan / Catatan</label>
                             <textarea name="description" id="edit_description" class="form-control" rows="2"></textarea>
                         </div>
@@ -497,7 +516,8 @@
         </div>
     </div>
 </div>
-</div>
+@endpush
+
 @endsection
 
 @push('scripts')
@@ -514,7 +534,13 @@
             $('#editCategoryForm').attr('action', '/categories/' + id);
             $('#edit_code').val(code);
             $('#edit_name').val(name);
-            $('#edit_type').val(type);
+            var typeSelect = document.getElementById('edit_type');
+            if (typeSelect.tomselect) {
+                typeSelect.tomselect.setValue(type, true);
+            } else {
+                $('#edit_type').val(type);
+            }
+            $('#edit_requiresNominative').prop('checked', String($(this).data('requires_nominative')) === '1');
             $('#edit_description').val(description);
 
             if (isDeductible == '1') {
